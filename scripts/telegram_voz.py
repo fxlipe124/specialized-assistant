@@ -395,12 +395,21 @@ USO = """uso: telegram_voz.py <comando>
   voz <voice_id> [modelo]            escolhe a voz (padrão: 'default' no motor ativo)
   digitando [parar]                  hook: mantém o "digitando" do Telegram ligado enquanto a sessão trabalha
   reiniciar                          zera a sessão do Telegram depois do turno atual e avisa quando voltar
+  acordado <comando>...              roda o comando com o PC proibido de suspender até ele sair
   saude                              bot, VoiceStudio e sessões, sem mexer em nada
   responder <chat_id> [reply_to]     lê markdown do stdin e manda como mensagem rica (tabela, <details>, sem escape)
   perguntar <chat_id> <opção>...     lê a pergunta do stdin e manda com um botão por opção (a primeira sai azul)
   perfil                             grava a descrição do bot (uma vez basta)
   menu                               registra /zerar, /sessoes e /saude no menu do bot (uma vez basta)
   --demo                             auto-check, sem rede"""
+
+
+def acordado(comando: list[str]) -> int:
+    import ctypes
+    import signal
+    signal.signal(signal.SIGINT, signal.SIG_IGN)  # o Ctrl+C é do claude; sem isso o wrapper morreria e levaria a sessão junto
+    ctypes.windll.kernel32.SetThreadExecutionState(0x80000001)  # ES_CONTINUOUS | ES_SYSTEM_REQUIRED; o Windows solta quando o processo sai
+    return subprocess.run(comando).returncode
 
 
 def main(argumentos: list[str]) -> None:
@@ -431,6 +440,8 @@ def main(argumentos: list[str]) -> None:
         # Pelo explorer o reinício nasce fora da árvore desta sessão; filho dela, o taskkill /T o mataria junto.
         subprocess.Popen(["explorer.exe", str(PASTA / "reiniciar.cmd")])
         print("reinício agendado: a sessão fecha quando este turno terminar e volta sozinha")
+    elif comando == "acordado" and resto:
+        sys.exit(acordado(resto))
     elif comando == "reiniciar-agora":
         reiniciar_agora()
     elif comando == "saude":

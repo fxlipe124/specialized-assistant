@@ -106,6 +106,7 @@ telegram_voz.py voz <voice_id> [modelo]      escolhe a voz
 telegram_voz.py modo <chat_id> [texto|audio] lê ou troca o modo de resposta do chat
 telegram_voz.py digitando [parar]            hook: mantém o "digitando" ligado enquanto a sessão trabalha
 telegram_voz.py reiniciar                    zera a sessão do Telegram depois do turno atual
+telegram_voz.py acordado <comando>…          roda o comando com o PC proibido de suspender até ele sair
 telegram_voz.py saude                        bot, VoiceStudio e sessões em segundo plano, sem mexer em nada
 telegram_voz.py responder <chat_id> [msg_id] markdown pelo stdin, como mensagem rica (tabela, <details>, sem escape)
 telegram_voz.py perguntar <chat_id> <opção>… pergunta pelo stdin, um botão por opção (a primeira sai azul)
