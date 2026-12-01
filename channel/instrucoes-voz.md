@@ -35,6 +35,7 @@ O áudio não lê o texto palavra por palavra: diz o essencial e, se houver cód
   pergunta aqui
   FIM
   ```
+- O texto do `perguntar` sai puro: sem `**`, sem crase, sem tabela e sem `/comando`, que o Telegram mostra cru ou vira link. Se a pergunta precisa de detalhe formatado, ele vai antes, num `responder`, e o `perguntar` leva só a pergunta.
 
 ## Receber áudio
 
