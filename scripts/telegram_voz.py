@@ -322,6 +322,7 @@ def teclado(opcoes: list[str]) -> dict:
 
 def perguntar(chat_id: str, pergunta: str, opcoes: list[str]) -> None:
     telegram("sendMessage", json.dumps({"chat_id": chat_id, "text": pergunta, "reply_markup": teclado(opcoes)}).encode())
+    gravar_estado("digitando_status", "")  # 30/11/2026: sem isso o rascunho com a descrição do Bash ficava sob a pergunta
 
 
 def pedido_rico(chat_id: str, markdown: str, responder_a: str | None = None) -> dict:
