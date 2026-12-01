@@ -2,7 +2,7 @@
 rem Sessão do Claude Code ouvindo o bot do Telegram, com voz pelo VoiceStudio local.
 rem O plugin fica desligado nas outras sessões (settings.json) para só esta fazer polling do bot.
 rem O plugin dá prioridade a uma variável de ambiente sobre o .env; zerada aqui, só o .env vale.
-rem O acordado proíbe o PC de suspender enquanto a sessão estiver aberta; py e não python, que pelo explorer cai na Store.
+rem O acordado liga o plano de energia "Sem suspensão" enquanto a sessão estiver aberta e devolve o anterior ao fechar; py e não python, que pelo explorer cai na Store.
 rem Troque PASTA_DE_TRABALHO pela pasta onde a sessão deve abrir.
 set "TELEGRAM_BOT_TOKEN="
 set "PASTA_DE_TRABALHO=%USERPROFILE%"

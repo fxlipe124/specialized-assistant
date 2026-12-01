@@ -106,7 +106,7 @@ telegram_voz.py voz <voice_id> [modelo]      escolhe a voz
 telegram_voz.py modo <chat_id> [texto|audio] lê ou troca o modo de resposta do chat
 telegram_voz.py digitando [parar]            hook: mantém o "digitando" ligado enquanto a sessão trabalha; o parar tira o 👀
 telegram_voz.py reiniciar                    zera a sessão do Telegram depois do turno atual
-telegram_voz.py acordado <comando>…          roda o comando com o PC proibido de suspender até ele sair
+telegram_voz.py acordado <comando>…          roda o comando no plano "Sem suspensão" e devolve o plano anterior quando ele sai
 telegram_voz.py saude                        bot, VoiceStudio e sessões em segundo plano, sem mexer em nada
 telegram_voz.py responder <chat_id> [msg_id] markdown pelo stdin, como mensagem rica (tabela, <details>, sem escape)
 telegram_voz.py perguntar <chat_id> <opção>… pergunta pelo stdin, um botão por opção (a primeira sai azul)
@@ -137,6 +137,7 @@ telegram_voz.py --demo                       auto-check, sem rede
 | **"Gravando áudio"** | Aparece sozinho | Durante a síntese da voz, o indicador vira `record_voice` |
 | **Saúde** | `/saude` | `telegram_voz.py saude` diz se o bot e o VoiceStudio estão no ar, quantas sessões do Telegram estão abertas e quais sessões em segundo plano esperam por você |
 | **Arquivos** | "me manda o PDF" | A sessão anexa o arquivo pelo `files` do `reply`: imagem chega como foto, o resto como documento, até 50 MB |
+| **PC acordado** | Aparece sozinho | O `iniciar.cmd` abre a sessão pelo `telegram_voz.py acordado`, que liga o plano de energia "Sem suspensão" (cópia do Equilibrado que nunca suspende, nunca hiberna e ignora a tampa, criada no primeiro uso) e devolve o plano anterior quando a sessão fecha, inclusive no X da janela |
 | **Zerar a conversa** | "zera você" ou `/zerar` | `telegram_voz.py reiniciar` espera o turno acabar, fecha a sessão, reabre pelo `iniciar.cmd`, e o bot avisa que voltou |
 
 ```text

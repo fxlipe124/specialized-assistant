@@ -24,6 +24,8 @@ APP_ESPERA = 6 * 60  # 17/11/2026: do clique à porta dar 200 levou ~3 min
 SILENCIO_DB = -60  # pico até isso é microfone mudo; o piso digital é -91
 DIGITANDO_INTERVALO = 4  # o "digitando" do Telegram some sozinho em ~5 s
 PENSANDO = "pensando"  # status que vira o rascunho vazio: no Telegram Desktop, uma bolha de reticências (18/11/2026)
+PLANO_EQUILIBRADO = "381b4222-f694-41f0-9685-ff5bb260df2e"  # GUID fixo do Windows
+GUID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 DIGITANDO_TETO = 15 * 60  # ponytail: teto fixo se o Stop não vier; turno mais longo que isso perde o indicador
 
 
@@ -437,7 +439,7 @@ USO = """uso: telegram_voz.py <comando>
   voz <voice_id> [modelo]            escolhe a voz (padrão: 'default' no motor ativo)
   digitando [parar]                  hook: mantém o "digitando" do Telegram ligado enquanto a sessão trabalha; o parar tira o 👀
   reiniciar                          zera a sessão do Telegram depois do turno atual e avisa quando voltar
-  acordado <comando>...              roda o comando com o PC proibido de suspender até ele sair
+  acordado <comando>...              roda o comando no plano "Sem suspensão" e devolve o plano anterior quando ele sai
   saude                              bot, VoiceStudio e sessões, sem mexer em nada
   responder <chat_id> [reply_to]     lê markdown do stdin e manda como mensagem rica (tabela, <details>, sem escape)
   perguntar <chat_id> <opção>...     lê a pergunta do stdin e manda com um botão por opção (a primeira sai azul)
@@ -446,12 +448,48 @@ USO = """uso: telegram_voz.py <comando>
   --demo                             auto-check, sem rede"""
 
 
+def powercfg(*argumentos: str) -> str:
+    return subprocess.run(["powercfg", *argumentos], capture_output=True, text=True, errors="replace").stdout
+
+
+def plano_sem_suspensao() -> str:
+    """Cópia do Equilibrado que nunca suspende, nunca hiberna e ignora a tampa; criada no primeiro uso, o GUID fica no estado."""
+    guid = ler_estado("plano_sem_suspensao", "")
+    if guid and guid in powercfg("/list"):
+        return guid
+    guid = GUID.search(powercfg("/duplicatescheme", PLANO_EQUILIBRADO)).group(0)
+    powercfg("/changename", guid, "Sem suspensão", "Plano da sessão do Telegram: nunca suspende, nunca hiberna, ignora a tampa")
+    for modo in ("/setacvalueindex", "/setdcvalueindex"):
+        for grupo, ajuste in (("SUB_SLEEP", "STANDBYIDLE"), ("SUB_SLEEP", "HIBERNATEIDLE"), ("SUB_BUTTONS", "LIDACTION")):
+            powercfg(modo, guid, grupo, ajuste, "0")
+    gravar_estado("plano_sem_suspensao", guid)
+    return guid
+
+
 def acordado(comando: list[str]) -> int:
     import ctypes
     import signal
     signal.signal(signal.SIGINT, signal.SIG_IGN)  # o Ctrl+C é do claude; sem isso o wrapper morreria e levaria a sessão junto
     ctypes.windll.kernel32.SetThreadExecutionState(0x80000001)  # ES_CONTINUOUS | ES_SYSTEM_REQUIRED; o Windows solta quando o processo sai
-    return subprocess.run(comando).returncode
+    alvo = plano_sem_suspensao()
+    anterior = GUID.search(powercfg("/getactivescheme")).group(0)
+    if anterior == alvo:  # a sessão anterior caiu sem devolver: vale o que ela guardou
+        anterior = ler_estado("plano_anterior", PLANO_EQUILIBRADO)
+    gravar_estado("plano_anterior", anterior)
+    powercfg("/setactive", alvo)
+
+    def devolver(evento: int = 2) -> bool:
+        if evento >= 2:  # 2 fechar a janela, 5 logoff, 6 desligar; o Ctrl+C (0) segue para o claude
+            powercfg("/setactive", anterior)
+        return False
+
+    # ponytail: no /zerar, se a sessão nova subir antes desta devolver o plano, ela roda no plano anterior até o próximo início
+    ao_fechar = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_uint)(devolver)  # fechar no X mata o processo sem passar pelo finally
+    ctypes.windll.kernel32.SetConsoleCtrlHandler(ao_fechar, True)
+    try:
+        return subprocess.run(comando).returncode
+    finally:
+        devolver()
 
 
 def main(argumentos: list[str]) -> None:
