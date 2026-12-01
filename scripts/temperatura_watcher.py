@@ -1,14 +1,20 @@
-"""Uso: temperatura_watcher.py <chat_id>. Alerta no Telegram quando CPU ou GPU passam do limite; precisa do pywin32 e do nvidia-smi."""
+"""Uso: pyw -3 temperatura_watcher.py [chat_id]; sem ele, o chat do telegram_voz. Alerta no Telegram quando CPU ou GPU passam do limite; precisa do pywin32 e do nvidia-smi."""
 
 import subprocess
 import sys
 import time
+from pathlib import Path
+
+if sys.stdout is None:  # pyw não tem console: sem isso o log e o traceback somem
+    sys.stdout = sys.stderr = open(Path(__file__).with_suffix(".log"), "a", encoding="utf-8", buffering=1)
 
 import win32com.client
 
-from telegram_voz import mandar
+from telegram_voz import chat_do_hook, mandar
 
-CHAT = sys.argv[1]
+CHAT = sys.argv[1] if len(sys.argv) > 1 else chat_do_hook({})
+if not CHAT:
+    sys.exit("sem chat conhecido: passe o chat_id, mande uma mensagem ao bot ou deixe um só usuário no allowFrom do access.json")
 LIMITE_CPU, LIMITE_GPU = 90, 85
 INTERVALO, PAUSA_ALERTA = 30, 600
 
