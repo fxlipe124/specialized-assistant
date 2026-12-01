@@ -477,10 +477,13 @@ def acordado(comando: list[str]) -> int:
         anterior = ler_estado("plano_anterior", PLANO_EQUILIBRADO)
     gravar_estado("plano_anterior", anterior)
     powercfg("/setactive", alvo)
+    vigia = subprocess.Popen([str(Path(sys.executable).with_name("pythonw.exe")), str(Path(__file__).with_name("temperatura_watcher.py"))],
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     def devolver(evento: int = 2) -> bool:
         if evento >= 2:  # 2 fechar a janela, 5 logoff, 6 desligar; o Ctrl+C (0) segue para o claude
             powercfg("/setactive", anterior)
+            vigia.kill()
         return False
 
     # ponytail: no /zerar, se a sessão nova subir antes desta devolver o plano, ela roda no plano anterior até o próximo início
