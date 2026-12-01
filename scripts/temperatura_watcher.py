@@ -36,8 +36,9 @@ def enviar(texto: str) -> None:
 
 def main() -> None:
     c, g = leitura()
-    enviar(f"Watcher de temperatura ligado. Agora: CPU {c} °C, GPU {g} °C. Alerta acima de CPU {LIMITE_CPU} °C ou GPU {LIMITE_GPU} °C, no máximo um a cada 10 min.")
+    enviar(f"Watcher de temperatura ligado. Agora: CPU {c} °C, GPU {g} °C. Alerta quando a CPU passar de {LIMITE_CPU} °C ou a GPU de {LIMITE_GPU} °C em duas leituras seguidas, no máximo um a cada 10 min.")
     ultimo = 0.0
+    seguidas = 0
     while True:
         time.sleep(INTERVALO)
         try:
@@ -46,7 +47,8 @@ def main() -> None:
             print("falha na leitura:", erro, flush=True)
             continue
         print(time.strftime("%H:%M:%S"), c, g, flush=True)
-        if (c > LIMITE_CPU or g > LIMITE_GPU) and time.time() - ultimo > PAUSA_ALERTA:
+        seguidas = seguidas + 1 if c > LIMITE_CPU or g > LIMITE_GPU else 0  # 30/11/2026: a TZ01 pula de 62 a 97 °C e volta em 4 s com a CPU a 21%
+        if seguidas >= 2 and time.time() - ultimo > PAUSA_ALERTA:
             enviar(f"🔥 Notebook quente: CPU {c} °C (limite {LIMITE_CPU}), GPU {g} °C (limite {LIMITE_GPU}).")
             ultimo = time.time()
 
