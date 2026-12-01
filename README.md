@@ -104,7 +104,7 @@ telegram_voz.py amostra <arquivo.ogg>        lê o texto do stdin e grava o áud
 telegram_voz.py vozes                        lista as vozes do VoiceStudio
 telegram_voz.py voz <voice_id> [modelo]      escolhe a voz
 telegram_voz.py modo <chat_id> [texto|audio] lê ou troca o modo de resposta do chat
-telegram_voz.py digitando [parar]            hook: mantém o "digitando" ligado enquanto a sessão trabalha
+telegram_voz.py digitando [parar]            hook: mantém o "digitando" ligado enquanto a sessão trabalha; o parar tira o 👀
 telegram_voz.py reiniciar                    zera a sessão do Telegram depois do turno atual
 telegram_voz.py acordado <comando>…          roda o comando com o PC proibido de suspender até ele sair
 telegram_voz.py saude                        bot, VoiceStudio e sessões em segundo plano, sem mexer em nada
@@ -130,6 +130,7 @@ telegram_voz.py --demo                       auto-check, sem rede
 | **Sessões do app Desktop** | "manda para a sessão X..." | A sessão do Telegram entrega a mensagem pela ferramenta `SendMessage`, direto na sessão aberta no app, sem cópia |
 | **Aviso de fim** | Chega sozinho | Cada sessão aberta pelo `nova` leva um hook `Stop` que manda ao Telegram o nome, o id e a última resposta num bloco recolhível, com até 3000 caracteres: o Telegram mostra 3 linhas e abre o resto no toque |
 | **"Digitando" contínuo** | Aparece sozinho | O plugin manda `typing` uma vez, e o Telegram o apaga em cerca de 5 s; os hooks da sessão o renovam a cada 4 s até o turno acabar |
+| **👀 de recebido** | Aparece sozinho | O plugin reage com 👀 quando a mensagem chega (`ackReaction` no `access.json`) e nunca a tira; os hooks anotam cada mensagem do turno e o `Stop` tira o 👀 delas. A reação que a própria sessão pôs com `react`, como o 👍 de confirmação, fica |
 | **Rascunho ao vivo** | Aparece sozinho | A cada ferramenta, um rascunho no chat diz o que a sessão está fazendo ("Lendo telegram_voz.py", ou a descrição do comando, nunca o comando). Ele some quando a resposta chega |
 | **Mensagem rica** | Aparece sozinho | A resposta sai pelo `telegram_voz.py responder` (`sendRichMessage`, Bot API 10.4): tabela desenhada, título, pendências com caixa de seleção e `<details>` que abre no toque. Um trecho selecionado copia normal e a tabela copia separada por tabulação; o "Copy Text" da mensagem inteira troca cada tabela pela palavra "Table" |
 | **Perguntas com botões** | Aparece sozinho | Pergunta fechada sai pelo `telegram_voz.py perguntar`, com um botão por opção; o toque volta como texto comum |

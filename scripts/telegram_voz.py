@@ -210,7 +210,45 @@ def andamento(evento: dict) -> str:
     return linha[:200]  # o Bash leva a descrição que a sessão escreve, nunca o comando; as reticências o Telegram anima
 
 
+def destacado(*argumentos: str) -> None:
+    sem_janela = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW
+    # Saídas em DEVNULL: herdando o stdout do hook, o Claude Code esperaria o processo terminar.
+    subprocess.Popen([sys.executable, "-I", __file__, *argumentos], creationflags=sem_janela,
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, close_fds=True)
+
+
+def mensagens_do_prompt(prompt: str) -> set[str]:
+    achadas = set()
+    for tag in re.findall(r'<channel source="[^"]*telegram"[^>]*>', prompt):
+        chat, mensagem = re.search(r'\bchat_id="(-?\d+)"', tag), re.search(r'\bmessage_id="(\d+)"', tag)
+        if chat and mensagem:
+            achadas.add(f"{chat.group(1)}:{mensagem.group(1)}")
+    return achadas
+
+
+def anotar_reacoes(evento: dict) -> None:
+    """O 👀 do plugin (ackReaction) nunca saía; aqui se anota cada mensagem recebida para o Stop tirar a reação."""
+    pendentes = set(filter(None, ler_estado("reacoes", "").split()))
+    pendentes |= mensagens_do_prompt(evento.get("prompt", ""))
+    entrada = evento.get("tool_input") or {}
+    if evento.get("tool_name", "").endswith("__react"):
+        pendentes.discard(f"{entrada.get('chat_id')}:{entrada.get('message_id')}")  # a reação que a sessão pôs fica
+    gravar_estado("reacoes", "\n".join(sorted(pendentes)))
+
+
+def limpar_reacoes() -> None:
+    pendentes = set(filter(None, ler_estado("reacoes", "").split()))
+    gravar_estado("reacoes", "")
+    for item in pendentes:
+        chat, mensagem = item.split(":")
+        try:
+            telegram("setMessageReaction", json.dumps({"chat_id": int(chat), "message_id": int(mensagem), "reaction": []}).encode())
+        except (SystemExit, OSError):
+            pass  # mensagem apagada ou rede fora: o 👀 fica, nada mais quebra
+
+
 def digitando(evento: dict) -> None:
+    anotar_reacoes(evento)
     gravar_estado("digitando_status", andamento(evento))
     marca = ESTADO / "digitando"
     if marca.exists() and marca.read_text(encoding="utf-8") and time.time() - marca.stat().st_mtime < 3 * DIGITANDO_INTERVALO:
@@ -220,10 +258,7 @@ def digitando(evento: dict) -> None:
         return
     ficha = uuid.uuid4().hex
     gravar_estado("digitando", ficha)
-    sem_janela = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW
-    # Saídas em DEVNULL: herdando o stdout do hook, o Claude Code esperaria o laço terminar.
-    subprocess.Popen([sys.executable, "-I", __file__, "digitando-laco", chat, ficha], creationflags=sem_janela,
-                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, close_fds=True)
+    destacado("digitando-laco", chat, ficha)
 
 
 def digitando_laco(chat: str, ficha: str) -> None:
@@ -384,6 +419,12 @@ def demo() -> None:
         assert modo("42", "audio") == "audio" and modo("42") == "audio"
         assert chat_do_hook({"prompt": '<channel source="telegram" chat_id="123" message_id="9">oi'}) == "123"
         assert chat_do_hook({"tool_name": "Bash"}) == "123"  # PreToolUse não traz o prompt: usa o último chat
+        anotar_reacoes({"prompt": '<channel source="plugin:telegram:telegram" chat_id="5" message_id="8" user="f">a</channel>'
+                                  '<channel source="plugin:telegram:telegram" chat_id="5" message_id="9" user="f">b</channel>'})
+        anotar_reacoes({"tool_name": "Bash", "tool_input": {}})
+        assert set(ler_estado("reacoes", "").split()) == {"5:8", "5:9"}
+        anotar_reacoes({"tool_name": "mcp__plugin_telegram_telegram__react", "tool_input": {"chat_id": "5", "message_id": "9"}})
+        assert ler_estado("reacoes", "").split() == ["5:8"]
     print("ok")
 
 
@@ -394,7 +435,7 @@ USO = """uso: telegram_voz.py <comando>
   amostra <arquivo.ogg>              lê o texto do stdin e grava o áudio, sem Telegram
   vozes                              lista as vozes do VoiceStudio
   voz <voice_id> [modelo]            escolhe a voz (padrão: 'default' no motor ativo)
-  digitando [parar]                  hook: mantém o "digitando" do Telegram ligado enquanto a sessão trabalha
+  digitando [parar]                  hook: mantém o "digitando" do Telegram ligado enquanto a sessão trabalha; o parar tira o 👀
   reiniciar                          zera a sessão do Telegram depois do turno atual e avisa quando voltar
   acordado <comando>...              roda o comando com o PC proibido de suspender até ele sair
   saude                              bot, VoiceStudio e sessões, sem mexer em nada
@@ -433,8 +474,11 @@ def main(argumentos: list[str]) -> None:
         if resto == ["parar"]:
             gravar_estado("digitando", "")
             gravar_estado("digitando_status", "")
+            destacado("limpar-reacoes")  # fora do hook: com a rede lenta, o Stop não segura a sessão
         else:
             digitando(json.loads(sys.stdin.buffer.read() or b"{}"))
+    elif comando == "limpar-reacoes":
+        limpar_reacoes()
     elif comando == "digitando-laco" and len(resto) == 2:
         digitando_laco(*resto)
     elif comando == "reiniciar":
