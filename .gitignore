@@ -6,3 +6,4 @@ inbox/
 state/
 bot.pid
 __pycache__/
+*.log
