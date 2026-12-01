@@ -25,7 +25,7 @@ def cpu() -> float:
 
 
 def gpu() -> float:
-    saida = subprocess.run(["nvidia-smi", "--query-gpu=temperature.gpu", "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=20).stdout
+    saida = subprocess.run(["nvidia-smi", "--query-gpu=temperature.gpu", "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=20, creationflags=subprocess.CREATE_NO_WINDOW).stdout  # sob o pyw, sem a flag uma janela pisca a cada leitura
     return float(saida.split()[0])
 
 
